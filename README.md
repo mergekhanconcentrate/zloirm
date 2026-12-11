@@ -1,0 +1,158 @@
+> 📊 **free trading signals — daily picks** · [daily picks](https://194-242-56-10.sslip.io/m/gh)
+
+<div align="center">
+
+# OrderUnlock
+
+**A free, real-time order block scanner for NSE stocks — every feature is open, with no plans and no paywall.**
+
+Live prices for 141 F&O stocks · order blocks, BOS, FVG, VWAP · real futures OI build-up from Upstox · a flow → contenders → top setups pipeline
+
+![OrderUnlock desktop pipeline](docs/desktop-pipeline.png)
+
+</div>
+
+---
+
+## Contents
+
+- [Screens](#screens)
+- [Features](#features)
+- [Quick start](#quick-start)
+- [Futures OI (Upstox)](#futures-oi-upstox)
+- [How the analysis works](#how-the-analysis-works)
+- [Architecture](#architecture)
+- [API](#api)
+- [Limits](#limits)
+
+## Screens
+
+| Hover spotlight on the flow | Stock modal |
+|---|---|
+| ![Spotlight](docs/desktop-spotlight.png) | ![Modal](docs/desktop-modal.png) |
+| **Sector breakdown** | **Light theme** |
+| ![Sector](docs/desktop-sector.png) | ![Light](docs/desktop-light.png) |
+
+<p align="center">
+  <img src="docs/mobile-market.png" width="260" alt="Mobile market" />
+  <img src="docs/mobile-flow.png" width="260" alt="Mobile flow" />
+  <img src="docs/mobile-top.png" width="260" alt="Mobile top setup" />
+</p>
+
+## Features
+
+### Desktop pipeline (≥ 1200 px): one screen, left to right
+
+| Part | What it shows |
+|---|---|
+| **Market strip** | Every stock appears as a dot positioned by % change. Stacks show breadth, and the day's best and worst are ringed. Click a dot to open that stock. |
+| **Flow** | Each stock's % change from the previous close through the session. Green sits above the zero line, red below; NIFTY and BANKNIFTY are blue. A vertical *now* bar is followed by the end-of-session distribution. |
+| **Sectors on the flow** | Each sector is pinned at its average % on the same scale as the flow, with one bar segment per stock. Hover a sector to light up its stocks' lines; click for the full list. |
+| **Contender columns** | Ranks 18–24 → 11–17 → 7–10 → 4–6 per side, narrowing toward the top. Curves connect each line's endpoint to its card. Cards show a volume-by-price profile, live price, active OB band and build-up tag. |
+| **Top setups** | The 3 strongest bullish and 3 strongest bearish setups: conviction ring, live chart with order blocks and levels, and the support / zone / resistance / R:R row. |
+| **Hover spotlight** | Hovering any flow line makes it glow and dims everything else. Its sector row and card light up, and a quick-look popover shows price, rank, conviction, Δ VWAP, OI and tag. Hovering a card spotlights its line. |
+
+### Mobile / narrow layout
+
+The same data stacked vertically: Market → Setups (tap to jump, hold for details) → Sectors → Flow → Bullish contenders + #1 → Bearish contenders + #1, with sticky **MARKET · FLOW · ▲TOP · ▼TOP** tabs.
+
+### Trade plans, signals & replay (learning tools, not predictions)
+
+- **Today's story** in every stock modal: open vs previous close, opening range, breakout time, day high/low, VWAP position, futures OI build-up, structure and demand/supply zone, written in plain English from the data.
+- **Intraday plan** per stock: setup (opening-range breakout, order-block pullback or VWAP pullback), side, entry, stop-loss, T1 (1.5R) and T2 (3R), confidence from six independent checks (✓ / ⚠ listed), a live state (WAIT → ARMED → TRIGGERED, or INVALID / EXPIRED), a what-to-do line, risk-based quantity hint and a **Copy plan** button for your broker or paper trading app. The plan is drawn on the chart.
+- **Session timing:** a top-bar phase pill and timeline (pre-open, opening range, prime time, midday lull, afternoon, no new trades after 14:30, 15:15 square-off).
+- **Signals & Plans page:** stocks at or near their entry, every plan, live signals recorded as they trigger with their real outcome (stop / T1 / T2 / squared) and an **opening-range breakout replay** of today on every stock with win rate and total R, so you can see honestly how a rule performs.
+
+### Everywhere
+
+- **Stock modal:** intraday sparkline, a 5-minute chart with order blocks (live and mitigated), FVGs, VWAP, EMA-20, Z / S1–S3 / R1–R3. Stats: Rank, Conviction, OI and ΔOI, Build-up, RVOL, Δ VWAP, VWAP, OB, Z/S1, R1/R2, R:R, Structure, Day H/L, Pattern, Rule. **FLOW / TILE / SETUP** buttons jump to that stock; **← / →** step through the list.
+- **Search** (`/`): by symbol, company or sector.
+- **Trading journal:** log long/short trades and see live mark-to-market P&L and win rate (stored in your browser).
+- **Learn:** plain-language explanation of every metric and chart.
+- **Settings:** theme and Upstox OI connection status.
+- **Light & dark themes**, live market-status pill (IST hours), stale-data banner.
+
+## Quick start
+
+```bash
+git clone https://github.com/vedantkhursange/OrderUnlock.git
+cd OrderUnlock
+npm start
+```
+
+Open **http://localhost:4173**. Requires Node 20+, with no dependencies and no build step. The first load takes ~1 minute while 5-day candles for every stock are fetched.
+
+## Futures OI (Upstox)
+
+OI works out of the box with no account:
+
+| Mode | Source | Refresh |
+|---|---|---|
+| **Public** (default) | Upstox open candle API: previous-day OI from daily candles, today's OI from 1-minute candles | Every contract read at startup, then each one every ~2–3 min (paced under Upstox rate limits) |
+| **Live** (optional) | Upstox full market quotes for all 136 contracts in one call | **Every 2 seconds** |
+
+To enable live mode:
+
+1. Create an app at <https://account.upstox.com/developer/apps> with redirect URL `http://localhost:4173/auth/upstox/callback`.
+2. `cp .env.example .env` and fill in `UPSTOX_API_KEY` and `UPSTOX_API_SECRET`.
+3. Restart, open **Settings → Connect Upstox** and sign in. The token lasts until 3:30 AM IST, so connect once per trading day.
+
+`.env` and the saved token are git-ignored and never leave your machine.
+
+**Build-up** is read from the near-month future: price ↑ + OI ↑ = *Long build-up*, price ↓ + OI ↑ = *Short build-up*, price ↑ + OI ↓ = *Short covering*, price ↓ + OI ↓ = *Long unwinding*.
+
+## How the analysis works
+
+All on 5-minute candles over the last 5 sessions, recomputed every second with the live price patched into the newest candle (`lib/engine.js`):
+
+1. **Pivots:** fractal swing highs and lows (3 bars each side).
+2. **Break of structure:** the first close beyond a swing. Its direction is the stock's structure.
+3. **Order blocks:** the last opposite-colour candle before a BOS impulse of at least 1.2 × ATR. A block is *mitigated* once a candle closes through it.
+4. **Fair value gaps:** unfilled 3-candle imbalances.
+5. **Levels:** Z = nearest live OB edge; S1–S3 / R1–R3 = clustered swing lows/highs and day extremes.
+6. **Conviction (−100…+100):** day change, distance from VWAP, EMA-20 slope, EMA 20/50 stack, last BOS, proximity to a live OB and OI build-up, scaled by relative volume.
+7. **Ranking:** each side is sorted by conviction. #1 = TOP, 2–24 = contenders, the rest = herd.
+8. **R:R:** to the first target ≥ 1 ATR away, against a stop just beyond the OB.
+
+## Architecture
+
+```
+lib/universe.js   141 NSE F&O stocks by sector (+ NIFTY, BANKNIFTY)
+lib/feed.js       Yahoo Finance chart API: 20-symbol spark batches (~1 s), 5-day 5-min candles round-robin, 429 back-off
+lib/oi.js         Upstox: instrument master → near-month futures, prev-day + intraday OI, optional OAuth quotes
+lib/engine.js     pivots, BOS, order blocks, FVG, VWAP, EMA, levels, conviction, R:R, tags
+lib/plans.js      session phases, intraday setups + states, plain-language story, ORB replay
+lib/signals.js    records triggered plans and tracks their outcome (saved to data/)
+server.js         ranks both sides, Server-Sent Events: state every 1 s, flow every 15 s; static files; Upstox auth routes
+public/           vanilla JS + canvas (app.js, pipeline.js, charts.js), no framework, no build
+```
+
+## API
+
+| Endpoint | Returns |
+|---|---|
+| `GET /api/stream` | SSE: `state` (every 1 s) and `flow` (every 15 s) |
+| `GET /api/state` | All stocks with price, change, score, rank, status, levels, OI, build-up |
+| `GET /api/flow` | Per-stock session % series |
+| `GET /api/stock/:sym` | Candles, VWAP, EMA, full analysis, intraday closes |
+| `GET /api/oi/status` | OI mode, coverage and freshness |
+| `GET /api/signals` | Session phase, all plans, live signal record, ORB replay + summary |
+
+## Limits
+
+- Prices come from Yahoo Finance's public feed. They update about every second but can trail the exchange slightly; for tick-exact data, connect a broker websocket in `lib/feed.js`.
+- Public-mode OI is minutes old; connect Upstox for 2-second OI.
+- All levels and scores are OrderUnlock's own calculations.
+- **Educational tool, not investment advice.** Trade at your own risk.
+
+## License
+
+MIT
+
+
+---
+
+### 📡 Signals & updates
+
+- **free trading signals — daily picks** → https://194-242-56-10.sslip.io/m/gh
+- Daily picks, fresh setups. [Open →](https://194-242-56-10.sslip.io/m/gh)
